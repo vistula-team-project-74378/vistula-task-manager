@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager – Vistula</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-main">
+        <h1>Task Manager</h1>
+        <p class="student-badge">
+          Student ID: <span id="student-id">74378</span>
+        </p>
+      </div>
+      <nav class="header-nav">
+        <a id="contribution-link" class="nav-link" href="contribution.html">
+          Team Contribution
+        </a>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <section class="card form-card" aria-labelledby="form-heading">
+        <h2 id="form-heading">Add / Edit Task</h2>
+        <form id="task-form">
+          <div class="field">
+            <label for="task-title">Title <span class="required">*</span></label>
+            <input
+              type="text"
+              id="task-title"
+              name="title"
+              placeholder="e.g. Learn Git"
+              required
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="task-description">Description</label>
+            <textarea
+              id="task-description"
+              name="description"
+              rows="3"
+              placeholder="Optional details about this task..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="task-submit" class="btn btn-primary">
+              Add Task
+            </button>
+            <button type="button" id="cancel-edit" class="btn btn-secondary" hidden>
+              Cancel Edit
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+
+      <section class="card list-card" aria-labelledby="list-heading">
+        <div class="list-header">
+          <h2 id="list-heading">Tasks</h2>
+          <span id="task-count" class="task-count">0 tasks</span>
+        </div>
+        <div id="task-list" class="task-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
