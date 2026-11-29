@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Contribution</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-main">
+        <h1>Team Contribution</h1>
+      </div>
+      <nav class="header-nav">
+        <a class="nav-link" href="index.html">Back to Task Manager</a>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <section class="card">
+        <p>Click the button below to load the contributor's student ID from <code>contribution.json</code>.</p>
+        <div class="form-actions">
+          <button type="button" id="load-contributor" class="btn btn-primary">
+            Show Contributor
+          </button>
+        </div>
+        <p id="contributor-student-id" class="student-badge" style="margin-top: 1rem;"></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const loadButton = document.getElementById("load-contributor");
+    const output = document.getElementById("contributor-student-id");
+
+    loadButton.addEventListener("click", async () => {
+      output.textContent = "Loading contributor...";
+      try {
+        const response = await fetch("contribution.json", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (!data || !data.contributorStudentId) {
+          throw new Error("Missing contributorStudentId in contribution.json");
+        }
+        output.textContent = `Contributor Student ID: ${data.contributorStudentId}`;
+      } catch (error) {
+        output.textContent = `Failed to load contributor: ${error.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
