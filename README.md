@@ -30,5 +30,5 @@ A lightweight Task Manager web application built with plain HTML, CSS, and JavaS
 
 ## Pull Requests (Team Collaboration)
 
-- **Incoming Pull Request (merged into this repository):** _Pending – add PR URL once merged_
-- **Outgoing Pull Request (merged into partner's repository):** _Pending – add PR URL once merged_
+- **Incoming Pull Request (merged into this repository):** https://github.com/vistula-team-project-74378/vistula-task-manager/pull/1
+- **Outgoing Pull Request (merged into partner's repository):** https://github.com/Moemen74378/vistula-task-manager/pull/1
