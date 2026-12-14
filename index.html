@@ -12,7 +12,7 @@
       <div class="header-main">
         <h1>Task Manager</h1>
         <p class="student-badge">
-          Student ID: <span id="student-id">74378</span>
+          Student ID: <span id="student-id">9999</span>
         </p>
       </div>
       <nav class="header-nav">
@@ -46,6 +46,28 @@
               rows="3"
               placeholder="Optional details about this task..."
             ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="task-color">Color</label>
+            <div class="color-picker-row">
+              <input
+                type="color"
+                id="task-color"
+                name="color"
+                value="#2563eb"
+                aria-label="Custom task color"
+              />
+              <div class="color-presets" role="group" aria-label="Preset task colors">
+                <button type="button" class="color-swatch is-selected" data-color="#2563eb" style="--swatch-color: #2563eb" title="Blue" aria-label="Blue"></button>
+                <button type="button" class="color-swatch" data-color="#16a34a" style="--swatch-color: #16a34a" title="Green" aria-label="Green"></button>
+                <button type="button" class="color-swatch" data-color="#d97706" style="--swatch-color: #d97706" title="Amber" aria-label="Amber"></button>
+                <button type="button" class="color-swatch" data-color="#dc2626" style="--swatch-color: #dc2626" title="Red" aria-label="Red"></button>
+                <button type="button" class="color-swatch" data-color="#7c3aed" style="--swatch-color: #7c3aed" title="Purple" aria-label="Purple"></button>
+                <button type="button" class="color-swatch" data-color="#0d9488" style="--swatch-color: #0d9488" title="Teal" aria-label="Teal"></button>
+                <button type="button" class="color-swatch" data-color="#475569" style="--swatch-color: #475569" title="Slate" aria-label="Slate"></button>
+              </div>
+            </div>
           </div>
 
           <div class="form-actions">

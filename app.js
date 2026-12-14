@@ -1,3 +1,5 @@
+const DEFAULT_TASK_COLOR = "#2563eb";
+
 const state = {
   config: null,
   tasks: [],
@@ -9,12 +11,30 @@ const elements = {
   formHeading: document.getElementById("form-heading"),
   titleInput: document.getElementById("task-title"),
   descriptionInput: document.getElementById("task-description"),
+  colorInput: document.getElementById("task-color"),
+  colorSwatches: Array.from(document.querySelectorAll(".color-swatch")),
   submitButton: document.getElementById("task-submit"),
   cancelEditButton: document.getElementById("cancel-edit"),
   statusMessage: document.getElementById("status-message"),
   taskList: document.getElementById("task-list"),
   taskCount: document.getElementById("task-count"),
 };
+
+function normalizeColor(color) {
+  if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color.trim())) {
+    return color.trim().toLowerCase();
+  }
+  return DEFAULT_TASK_COLOR;
+}
+
+function setSelectedColor(color) {
+  const normalized = normalizeColor(color);
+  elements.colorInput.value = normalized;
+  for (const swatch of elements.colorSwatches) {
+    const swatchColor = normalizeColor(swatch.dataset.color);
+    swatch.classList.toggle("is-selected", swatchColor === normalized);
+  }
+}
 
 /**
  * Display a status or error message in #status-message.
@@ -46,13 +66,13 @@ async function loadConfig() {
   const supabasePublishableKey = (config.supabasePublishableKey || "").trim();
   const tableName = (config.tableName || "tasks").trim();
 
-  if (!supabaseUrl || !tableName) {
-    throw new Error("config.json is missing supabaseUrl or tableName.");
+  if (!supabaseUrl || supabaseUrl.startsWith("YOUR_") || !tableName) {
+    throw new Error("Set your supabaseUrl and tableName in config.json.");
   }
 
   if (
     !supabasePublishableKey ||
-    supabasePublishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY"
+    supabasePublishableKey.startsWith("YOUR_")
   ) {
     throw new Error(
       "Set your public supabasePublishableKey in config.json to connect to Supabase."
@@ -146,7 +166,7 @@ async function fetchTaskById(id) {
   return data[0];
 }
 
-async function createTask(title, description) {
+async function createTask(title, description, color) {
   const table = encodeURIComponent(state.config.tableName);
   const data = await apiRequest(`/${table}`, {
     method: "POST",
@@ -155,6 +175,7 @@ async function createTask(title, description) {
       title,
       description: description || null,
       completed: false,
+      color: normalizeColor(color),
     }),
   });
   return Array.isArray(data) && data.length > 0 ? data[0] : null;
@@ -172,6 +193,7 @@ async function updateTask(task) {
         title: task.title,
         description: task.description || null,
         completed: Boolean(task.completed),
+        color: normalizeColor(task.color),
       }),
     }
   );
@@ -189,6 +211,10 @@ async function deleteTask(id) {
 function setFormBusy(isBusy) {
   elements.titleInput.disabled = isBusy;
   elements.descriptionInput.disabled = isBusy;
+  elements.colorInput.disabled = isBusy;
+  for (const swatch of elements.colorSwatches) {
+    swatch.disabled = isBusy;
+  }
   elements.submitButton.disabled = isBusy;
   elements.cancelEditButton.disabled = isBusy;
 }
@@ -196,6 +222,7 @@ function setFormBusy(isBusy) {
 function resetFormMode() {
   state.editingTask = null;
   elements.form.reset();
+  setSelectedColor(DEFAULT_TASK_COLOR);
   elements.formHeading.textContent = "Add / Edit Task";
   elements.submitButton.textContent = "Add Task";
   elements.cancelEditButton.hidden = true;
@@ -208,6 +235,7 @@ function enterEditMode(task) {
   };
   elements.titleInput.value = task.title || "";
   elements.descriptionInput.value = task.description || "";
+  setSelectedColor(task.color);
   elements.formHeading.textContent = `Edit Task #${task.id}`;
   elements.submitButton.textContent = "Update Task";
   elements.cancelEditButton.hidden = false;
@@ -233,17 +261,28 @@ function renderTasks() {
 
   for (const task of sortedTasks) {
     const isCompleted = Boolean(task.completed);
+    const taskColor = normalizeColor(task.color);
 
     const item = document.createElement("article");
     item.className = isCompleted ? "task-item is-completed" : "task-item";
     item.dataset.id = String(task.id);
+    item.style.setProperty("--task-color", taskColor);
 
     const topRow = document.createElement("div");
     topRow.className = "task-top";
 
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "task-title-wrap";
+
+    const colorDot = document.createElement("span");
+    colorDot.className = "task-color-dot";
+    colorDot.setAttribute("aria-hidden", "true");
+
     const title = document.createElement("h3");
     title.className = "task-title";
     title.textContent = task.title;
+
+    titleWrap.append(colorDot, title);
 
     const status = document.createElement("span");
     status.className = isCompleted
@@ -251,7 +290,7 @@ function renderTasks() {
       : "task-status incomplete";
     status.textContent = isCompleted ? "Completed" : "Incomplete";
 
-    topRow.append(title, status);
+    topRow.append(titleWrap, status);
 
     const description = document.createElement("p");
     description.className = "task-description";
@@ -294,6 +333,7 @@ async function handleFormSubmit(event) {
 
   const title = elements.titleInput.value.trim();
   const description = elements.descriptionInput.value.trim();
+  const color = normalizeColor(elements.colorInput.value);
 
   if (!title) {
     showStatus("Please enter a task title.", "error");
@@ -309,12 +349,13 @@ async function handleFormSubmit(event) {
         title,
         description,
         completed: state.editingTask.completed,
+        color,
       });
       resetFormMode();
       await refreshTasks();
       showStatus("Task updated successfully.", "success");
     } else {
-      await createTask(title, description);
+      await createTask(title, description, color);
       resetFormMode();
       await refreshTasks();
       showStatus("Task added successfully.", "success");
@@ -350,6 +391,7 @@ async function handleToggleTask(id) {
       title: existing.title,
       description: existing.description || "",
       completed: !Boolean(existing.completed),
+      color: existing.color,
     });
 
     if (state.editingTask && Number(state.editingTask.id) === Number(id)) {
@@ -383,6 +425,14 @@ async function handleDeleteTask(id) {
 
 async function init() {
   elements.form.addEventListener("submit", handleFormSubmit);
+  elements.colorInput.addEventListener("input", (event) => {
+    setSelectedColor(event.target.value);
+  });
+  for (const swatch of elements.colorSwatches) {
+    swatch.addEventListener("click", () => {
+      setSelectedColor(swatch.dataset.color);
+    });
+  }
   elements.cancelEditButton.addEventListener("click", () => {
     resetFormMode();
     showStatus("Edit cancelled.", "info");
