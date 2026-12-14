@@ -1,14 +1,18 @@
 const DEFAULT_TASK_COLOR = "#2563eb";
+const OWNERS = ["Owner 1", "Owner 2", "Owner 3", "Owner 4"];
 
 const state = {
   config: null,
   tasks: [],
   editingTask: null,
+  activeOwnerIndex: 0,
+  showAllOwners: false,
 };
 
 const elements = {
   form: document.getElementById("task-form"),
   formHeading: document.getElementById("form-heading"),
+  ownerSelect: document.getElementById("task-owner"),
   titleInput: document.getElementById("task-title"),
   descriptionInput: document.getElementById("task-description"),
   colorInput: document.getElementById("task-color"),
@@ -18,7 +22,116 @@ const elements = {
   statusMessage: document.getElementById("status-message"),
   taskList: document.getElementById("task-list"),
   taskCount: document.getElementById("task-count"),
+  listHeading: document.getElementById("list-heading"),
+  ownerSlideTrack: document.getElementById("owner-slide-track"),
+  ownerDots: document.getElementById("owner-dots"),
+  ownerPrevButton: document.getElementById("owner-prev"),
+  ownerNextButton: document.getElementById("owner-next"),
+  toggleAllOwnersButton: document.getElementById("toggle-all-owners"),
 };
+
+function getActiveOwner() {
+  return OWNERS[state.activeOwnerIndex] || OWNERS[0];
+}
+
+function normalizeOwner(owner) {
+  if (typeof owner === "string" && OWNERS.includes(owner.trim())) {
+    return owner.trim();
+  }
+  return OWNERS[0];
+}
+
+function getOwnerInitials(name) {
+  const parts = String(name).trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return String(name).slice(0, 2).toUpperCase();
+}
+
+function populateOwnerSelect() {
+  elements.ownerSelect.innerHTML = "";
+  for (const owner of OWNERS) {
+    const option = document.createElement("option");
+    option.value = owner;
+    option.textContent = owner;
+    elements.ownerSelect.appendChild(option);
+  }
+  elements.ownerSelect.value = getActiveOwner();
+}
+
+function renderOwnerSlider() {
+  elements.ownerSlideTrack.innerHTML = "";
+  elements.ownerDots.innerHTML = "";
+
+  OWNERS.forEach((owner, index) => {
+    const ownerTasks = state.tasks.filter(
+      (task) => normalizeOwner(task.owner) === owner
+    );
+    const completedCount = ownerTasks.filter((task) => Boolean(task.completed)).length;
+
+    const slide = document.createElement("div");
+    slide.className = "owner-slide";
+
+    const avatar = document.createElement("span");
+    avatar.className = "owner-avatar";
+    avatar.textContent = getOwnerInitials(owner);
+    avatar.setAttribute("aria-hidden", "true");
+
+    const info = document.createElement("div");
+    info.className = "owner-info";
+
+    const nameEl = document.createElement("h3");
+    nameEl.className = "owner-name";
+    nameEl.textContent = owner;
+
+    const metaEl = document.createElement("p");
+    metaEl.className = "owner-meta";
+    const taskLabel = ownerTasks.length === 1 ? "1 task" : `${ownerTasks.length} tasks`;
+    metaEl.textContent = `${taskLabel} · ${completedCount} completed`;
+
+    info.append(nameEl, metaEl);
+    slide.append(avatar, info);
+    elements.ownerSlideTrack.appendChild(slide);
+
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className =
+      index === state.activeOwnerIndex && !state.showAllOwners
+        ? "owner-dot is-active"
+        : "owner-dot";
+    dot.textContent = owner;
+    dot.setAttribute("role", "tab");
+    dot.setAttribute(
+      "aria-selected",
+      String(index === state.activeOwnerIndex && !state.showAllOwners)
+    );
+    dot.addEventListener("click", () => setActiveOwner(index));
+    elements.ownerDots.appendChild(dot);
+  });
+
+  elements.ownerSlideTrack.style.transform = `translateX(-${
+    state.activeOwnerIndex * 100
+  }%)`;
+
+  elements.toggleAllOwnersButton.classList.toggle("is-active", state.showAllOwners);
+  elements.toggleAllOwnersButton.textContent = state.showAllOwners
+    ? "Filter by Slide Owner"
+    : "Show All Tasks";
+}
+
+function setActiveOwner(index) {
+  const total = OWNERS.length;
+  state.activeOwnerIndex = ((index % total) + total) % total;
+  state.showAllOwners = false;
+
+  if (!state.editingTask) {
+    elements.ownerSelect.value = getActiveOwner();
+  }
+
+  renderOwnerSlider();
+  renderTasks();
+}
 
 function normalizeColor(color) {
   if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color.trim())) {
@@ -166,7 +279,7 @@ async function fetchTaskById(id) {
   return data[0];
 }
 
-async function createTask(title, description, color) {
+async function createTask(title, description, color, owner) {
   const table = encodeURIComponent(state.config.tableName);
   const data = await apiRequest(`/${table}`, {
     method: "POST",
@@ -176,6 +289,7 @@ async function createTask(title, description, color) {
       description: description || null,
       completed: false,
       color: normalizeColor(color),
+      owner: normalizeOwner(owner),
     }),
   });
   return Array.isArray(data) && data.length > 0 ? data[0] : null;
@@ -194,6 +308,7 @@ async function updateTask(task) {
         description: task.description || null,
         completed: Boolean(task.completed),
         color: normalizeColor(task.color),
+        owner: normalizeOwner(task.owner),
       }),
     }
   );
@@ -209,6 +324,7 @@ async function deleteTask(id) {
 }
 
 function setFormBusy(isBusy) {
+  elements.ownerSelect.disabled = isBusy;
   elements.titleInput.disabled = isBusy;
   elements.descriptionInput.disabled = isBusy;
   elements.colorInput.disabled = isBusy;
@@ -222,6 +338,7 @@ function setFormBusy(isBusy) {
 function resetFormMode() {
   state.editingTask = null;
   elements.form.reset();
+  elements.ownerSelect.value = getActiveOwner();
   setSelectedColor(DEFAULT_TASK_COLOR);
   elements.formHeading.textContent = "Add / Edit Task";
   elements.submitButton.textContent = "Add Task";
@@ -233,6 +350,7 @@ function enterEditMode(task) {
     id: task.id,
     completed: Boolean(task.completed),
   };
+  elements.ownerSelect.value = normalizeOwner(task.owner);
   elements.titleInput.value = task.title || "";
   elements.descriptionInput.value = task.description || "";
   setSelectedColor(task.color);
@@ -243,10 +361,18 @@ function enterEditMode(task) {
 }
 
 /**
- * Render all tasks in #task-list sorted by ID ascending.
+ * Render tasks in #task-list sorted by ID ascending, filtered by the active owner slide unless showing all.
  */
 function renderTasks() {
-  const sortedTasks = [...state.tasks].sort((a, b) => Number(a.id) - Number(b.id));
+  const activeOwner = getActiveOwner();
+  const visibleTasks = state.showAllOwners
+    ? state.tasks
+    : state.tasks.filter((task) => normalizeOwner(task.owner) === activeOwner);
+
+  const sortedTasks = [...visibleTasks].sort((a, b) => Number(a.id) - Number(b.id));
+  elements.listHeading.textContent = state.showAllOwners
+    ? "All Tasks"
+    : `${activeOwner}'s Tasks`;
   elements.taskList.innerHTML = "";
   elements.taskCount.textContent =
     sortedTasks.length === 1 ? "1 task" : `${sortedTasks.length} tasks`;
@@ -254,7 +380,9 @@ function renderTasks() {
   if (sortedTasks.length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty-state";
-    empty.textContent = "No tasks yet. Add your first task above.";
+    empty.textContent = state.showAllOwners
+      ? "No tasks yet. Add your first task above."
+      : `No tasks for ${activeOwner} yet. Add one above.`;
     elements.taskList.appendChild(empty);
     return;
   }
@@ -262,6 +390,7 @@ function renderTasks() {
   for (const task of sortedTasks) {
     const isCompleted = Boolean(task.completed);
     const taskColor = normalizeColor(task.color);
+    const taskOwner = normalizeOwner(task.owner);
 
     const item = document.createElement("article");
     item.className = isCompleted ? "task-item is-completed" : "task-item";
@@ -284,13 +413,21 @@ function renderTasks() {
 
     titleWrap.append(colorDot, title);
 
+    const badges = document.createElement("div");
+    badges.className = "task-badges";
+
+    const ownerBadge = document.createElement("span");
+    ownerBadge.className = "task-owner-badge";
+    ownerBadge.textContent = taskOwner;
+
     const status = document.createElement("span");
     status.className = isCompleted
       ? "task-status completed"
       : "task-status incomplete";
     status.textContent = isCompleted ? "Completed" : "Incomplete";
 
-    topRow.append(titleWrap, status);
+    badges.append(ownerBadge, status);
+    topRow.append(titleWrap, badges);
 
     const description = document.createElement("p");
     description.className = "task-description";
@@ -325,12 +462,14 @@ function renderTasks() {
 
 async function refreshTasks() {
   state.tasks = await fetchAllTasks();
+  renderOwnerSlider();
   renderTasks();
 }
 
 async function handleFormSubmit(event) {
   event.preventDefault();
 
+  const owner = normalizeOwner(elements.ownerSelect.value);
   const title = elements.titleInput.value.trim();
   const description = elements.descriptionInput.value.trim();
   const color = normalizeColor(elements.colorInput.value);
@@ -350,12 +489,13 @@ async function handleFormSubmit(event) {
         description,
         completed: state.editingTask.completed,
         color,
+        owner,
       });
       resetFormMode();
       await refreshTasks();
       showStatus("Task updated successfully.", "success");
     } else {
-      await createTask(title, description, color);
+      await createTask(title, description, color, owner);
       resetFormMode();
       await refreshTasks();
       showStatus("Task added successfully.", "success");
@@ -392,6 +532,7 @@ async function handleToggleTask(id) {
       description: existing.description || "",
       completed: !Boolean(existing.completed),
       color: existing.color,
+      owner: existing.owner,
     });
 
     if (state.editingTask && Number(state.editingTask.id) === Number(id)) {
@@ -424,6 +565,21 @@ async function handleDeleteTask(id) {
 }
 
 async function init() {
+  populateOwnerSelect();
+  renderOwnerSlider();
+
+  elements.ownerPrevButton.addEventListener("click", () => {
+    setActiveOwner(state.activeOwnerIndex - 1);
+  });
+  elements.ownerNextButton.addEventListener("click", () => {
+    setActiveOwner(state.activeOwnerIndex + 1);
+  });
+  elements.toggleAllOwnersButton.addEventListener("click", () => {
+    state.showAllOwners = !state.showAllOwners;
+    renderOwnerSlider();
+    renderTasks();
+  });
+
   elements.form.addEventListener("submit", handleFormSubmit);
   elements.colorInput.addEventListener("input", (event) => {
     setSelectedColor(event.target.value);

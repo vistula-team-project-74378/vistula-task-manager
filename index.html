@@ -23,9 +23,49 @@
     </header>
 
     <main class="app-main">
+      <section class="card owner-slider-card" aria-labelledby="owner-slide-heading">
+        <div class="owner-slider-header">
+          <h2 id="owner-slide-heading">Task Owner</h2>
+          <button type="button" id="toggle-all-owners" class="btn btn-secondary btn-sm">
+            Show All Tasks
+          </button>
+        </div>
+
+        <div class="owner-slider">
+          <button
+            type="button"
+            id="owner-prev"
+            class="btn btn-secondary owner-nav-btn"
+            aria-label="Previous owner"
+          >
+            &#8249;
+          </button>
+
+          <div class="owner-slide-viewport">
+            <div id="owner-slide-track" class="owner-slide-track"></div>
+          </div>
+
+          <button
+            type="button"
+            id="owner-next"
+            class="btn btn-secondary owner-nav-btn"
+            aria-label="Next owner"
+          >
+            &#8250;
+          </button>
+        </div>
+
+        <div id="owner-dots" class="owner-dots" role="tablist" aria-label="Select owner"></div>
+      </section>
+
       <section class="card form-card" aria-labelledby="form-heading">
         <h2 id="form-heading">Add / Edit Task</h2>
         <form id="task-form">
+          <div class="field">
+            <label for="task-owner">Owner</label>
+            <select id="task-owner" name="owner"></select>
+          </div>
+
           <div class="field">
             <label for="task-title">Title <span class="required">*</span></label>
             <input
